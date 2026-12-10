@@ -8,6 +8,7 @@ on:
       - 'letf/rate_sensitive_financing.py'
       - 'scripts/validate_historical_taxsim.py'
       - 'scripts/validate_public_full_life.py'
+      - 'scripts/validate_financing_regimes.py'
   workflow_dispatch:
 permissions:
   contents: read
@@ -70,4 +71,21 @@ jobs:
         with:
           name: lean-margin-test-receipt
           path: '**/margin-tests.trx'
+          retention-days: 7
+  financing-regimes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy==2.5.5 pandas==3.1.2
+      - run: PYTHONPATH=. python scripts/validate_financing_regimes.py --output regimes.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: financing-regimes-aggregate-only
+          path: regimes.json
           retention-days: 7

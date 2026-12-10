@@ -63,3 +63,41 @@ or original reconstruction gates. Taxpayer-specific amounts must be verified.
 The Tax-Calculator 6.8.5 job in run 48576824746 completed: 191/192 regular federal tax cases within $1; 192/192 NIIT cases exactly matched. Aggregate artifact 16419682994 was downloaded and inspected. Only regular tax discrepancy: 2023 MFS, wages 600000, ST gains 20000, LT gains 150000, nonqualified dividends 1000, qualified dividends 10000, interest 2000. Canonical regular tax 222342.50, external 217717.50; both NIIT 6954.00. IRS Rev. Proc. 2022-38 (https://www.irs.gov/irb/2022-45_IRB) sets the 37% MFS threshold at 346875. Tax-Calculator 6.8.5 policy_current_law.json blob bd178eb51951d5d29192174e1cf3fbb9829899d6 incorrectly uses 578125; the 4625 difference is exactly 0.02*(578125-346875). Tax-Calculator 6.9.1 released policy blob c8bf40c4ecb1618c30cbb18054a61b30edcbd396 has corrected threshold 346875, but its complete runtime comparison was queued at last inspection. Existing canonical bracket retained and IRS-verified regression added. Shared regular tax subtotal and NIIT only, not full federal liability (AMT, credits, etc. excluded).
 
 All ten directly callable packages have now been installed and executed in hosted CI across the first two runs; five export-only tools remain unexecuted. The corrected MA payroll deduction is in canonical code on this draft branch, conditional on user-supplied eligible contributions. PR46 is a parallel historical sensitivity experiment, not a merged default. PR47 is the execution/MA-fix branch. Neither is a validated replacement for original private issuer NAV reconstruction, which remains unavailable. No production merge or promotion, no paid data, trades or private uploads. Latest full regression and 6.9.1 workflow were queued at this observation.
+
+
+## Additional independent UPRO evidence
+
+Separate public repository xjcarter/data, UPRO.csv blob
+9fa94e877c68947d87dcf19ec95803ae875194dc and SPY.csv blob
+5a17de0b52ed8941aacc2ba16bdc96d7c1073cff; same DFF rate blob as above.
+Executed independent arithmetic on 728 exact matched daily returns
+2020-01-02–2022-11-18. UPRO's public history ends November 2022, so it is
+not a same-period comparison with the four 2020–25 funds.
+
+| Method | Annualized return | Bias pp | Daily RMSE |
+|---|---:|---:|---:|
+| Reported adjusted market prices | 2.027832% | — | — |
+| External /252, fee .92%, spread .40% | 2.546788% | +.518956 | .001929910 |
+| Canonical ACT/365 fee, ACT/360 financing | 2.525605% | +.497773 | .001927121 |
+
+The canonical method improves both metrics in this sample. No inference about
+issuer NAV, actual dated swap economics or future returns. Source provenance
+still uncertified. Reproducible script scripts/validate_public_upro.py.
+All five fund symbols have now been compared, but on different source windows.
+
+## Independent engine follow-up
+
+Tax-Calculator 6.8.5 second run 48577092920 also succeeded (nine of nine
+matrix jobs overall). Downloaded its artifact 16420207758 and independently
+inspected all 192 rows: 191 exact regular-tax matches, all 192 NIIT exact.
+The only mismatch is the documented upstream 2023 MFS threshold bug;
+IRS rule and canonical result agree. The 6.9.1 corrected release and full
+canonical suite are still subject to hosted receipts.
+
+Added standalone-engine-validation.yml to execute pinned public TAXSIM
+binary with verified SHA-256 and three fictional federal tax records,
+the separate GPL Margin Stresser checkout's synthetic financing/lot tests,
+and the Python UPRO reconstruction. No private source files exposed to
+standalone engines. Execution success must be read from actual job logs.
+LEAN, Testfolio, and L-ETF remain unexecuted; no source license or access
+circumvention. No production merge or forecast promotion.

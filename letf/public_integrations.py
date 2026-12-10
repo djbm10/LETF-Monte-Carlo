@@ -151,7 +151,7 @@ def cvx_fixed_weights(forward_returns, targets, *, initial_cash, expected_versio
             base_location=Path(temp), cash_key="USDOLLAR")
         result = simulator.backtest(cvx.FixedWeights(targets),
             start_time=forward_returns.index[0], end_time=forward_returns.index[-1],
-            v=initial_cash)
+            initial_value=initial_cash)
     path = result.v
     if not np.isfinite(path.to_numpy()).all():
         raise ValueError("Unexpected CVX path")
@@ -164,6 +164,14 @@ def taxrebalance_proposal(lots_csv, prices, targets, covariance, *, cash,
     """Independent hypothetical rebalance suggestion, never sent to ledger/broker."""
     pkg = dependency("taxrebalance", "taxrebalance", expected_version)
     portfolio = pkg.Portfolio.from_tax_lots(str(lots_csv), prices=prices, cash=cash)
+    # The public solver expects a numeric matrix in its portfolio ticker order.
+    # A labeled frame or nested mapping is safer than implicit caller ordering.
+    if isinstance(covariance, (pd.DataFrame, dict)):
+        cov = pd.DataFrame(covariance)
+        tickers = list(portfolio.prices)
+        if set(cov.index) != set(tickers) or set(cov.columns) != set(tickers):
+            raise ValueError("Covariance labels must match portfolio tickers")
+        covariance = cov.loc[tickers, tickers].to_numpy(dtype=float)
     result = pkg.rebalance(portfolio, target_weights=targets, covariance=covariance,
         tax_policy=pkg.UnitedStatesLots(), config=pkg.RebalanceConfig(
             max_tracking_error=max_tracking_error,

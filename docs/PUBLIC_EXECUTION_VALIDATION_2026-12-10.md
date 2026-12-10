@@ -101,3 +101,94 @@ and the Python UPRO reconstruction. No private source files exposed to
 standalone engines. Execution success must be read from actual job logs.
 LEAN, Testfolio, and L-ETF remain unexecuted; no source license or access
 circumvention. No production merge or forecast promotion.
+
+
+## Full-life replication and historical-tax expansion (2026-12-10)
+
+Original author commit f9a7bd15140abfceb4dbc6ed376253c363bcc15e,
+scripts/common.py blob 509e10f67b5f2e11dcbb3da5fff857631c237dd8,
+task1b_sim_extension.py blob 1c4ca4419800ee293a0123b3175ce3c8ad2d5968,
+results/task1b_sim_extension.md blob 4ac77f5814921e2fd6f05f3a124d8fb4182bbd5d.
+Original data files deliberately uncommitted because of redistribution rights.
+Cutoff July 24, 2026. Original method uses Yahoo ^IRX adjusted close /100/252,
+40bp fixed spread, expense /252, calendar CAGR with 365.25-day year and the
+first simulated observation as the initial anchor. Four funds in the actual
+script; SPXL published separately, exact fee in original calculation unverified.
+The original code starts actual CAGR at the second price, corresponding to the
+first simulated close. A full inception anchor is a different metric, not
+proof of a bug in the published comparison.
+
+Executed independent JS math using the seven already identified public Git
+blobs, extending price coverage to fund inception. Same-date DFF substituted
+for ^IRX; current-vintage adjusted market-price observations. Same-date DFF is
+not point-in-time and this is retrospective attribution only.
+
+| Fund | Returns | Legacy actual CAGR % | Legacy fixed formula bias pp | Canonical calendar bias pp (full anchor) |
+|---|---:|---:|---:|---:|
+| TQQQ | 4136 | 41.746966 | +0.225229 | +0.138982 |
+| QLD | 5053 | 24.861087 | +0.161154 | +0.096084 |
+| SSO | 5053 | 15.545120 | +0.170536 | +0.131268 |
+| SPXL | 4454 | 29.238858 | +0.500948 | +0.288723 |
+
+Full-anchor fixed-252 biases respectively +0.242516, +0.147817,
++0.179613, +0.380716 pp. The legacy actual market CAGRs closely match
+published rounded CAGRs, but same vintage is not proven. UPRO full life not
+available in this proxy source. No conclusion of cross-source superiority.
+Shorter 2020–25 TQQQ bias +1.099799 pp demonstrates that errors can cancel
+over long windows. Current Yahoo ^IRX method replication script and workflow
+added; original vendor bytes unavailable. Run 48582385666 queued at check.
+
+### Variable financing challenger
+
+Source https://l-etf.com/faq observed December 10, 2026.
+Published calibration slopes/intercepts TQQQ .8192/.00059, QLD .7092/.00073,
+SSO .7351/.00172, UPRO .7347/.00364. Spread floor 0, cap rate .06,
+above-cap slope .4286. Formula charges rate + spread /360 per trading session;
+our comparison uses fixed annual fee /252, DFF lagged two price sessions,
+and QQQ/SPY adjusted market returns. Not execution of L-ETF's entire native
+application or its SOFR/LIBOR historical inputs. Parameters are calibrated
+using fund histories and are retrospective, not untouched holdout.
+
+| Fund | Full-life static bias pp | Full-life variable bias pp | 2020–25 static bias pp | 2020–25 variable bias pp |
+|---|---:|---:|---:|---:|
+| TQQQ | +.125114 | +.087792 | +1.099799 | +.235361 |
+| QLD | +.108537 | +.175341 | +.324600 | +.163154 |
+| SSO | +.121501 | +.067486 | +.365828 | +.070682 |
+
+Full-life lagged comparison starts with second return (first lagged rate
+unavailable), uses 252/n annualization, n=4135/5052/5052. Short window all
+1508 returns. Dynamic TQQQ daily RMSE .002209232 vs static .002225144 on
+2020–25. Dynamic QLD is worse in full-life CAGR error, so not universal.
+Added rate_sensitive_financing.py, explicit spread assumptions accepted as a
+Series by existing canonical daily_reset_returns; published /360 replay
+separate. Added validation and regression tests. Never silently promote
+this retrospective model or adjust frozen source/forecast gates.
+
+### Historical and derivative receipts
+
+Standalone run 48579386517 passed all three jobs:
+- UPRO public-source Python diagnostic success.
+- TAXSIM verified build cd2026120313, SHA256
+  7e9b52f0f43d4f53ee706bfa3c293551591582503b3dec5e002ca85d5380b44d,
+  fictional federal tax liabilities $13449 (2025 single), $14260.50
+  (2023 single), $44925.75 (1970 married), all $100000 nominal primary wages.
+- Separate GPL Margin Stresser upstream checkout 65a3abfefb6f696ed3c5638fd1d108f473dd231b:
+  five selected tests passed, 101 deselected. Not same-scenario parity with
+  canonical ledger or permission to copy GPL source.
+
+Full canonical regression run 48579386259: 413 tests passed, four warnings;
+software-fixture demo independent account audits passed. This predates new
+historical TAXSIM and rate-sensitive code in this continuation.
+Added letf/tax/historical_taxsim.py: explicit hash-pinned local federal
+estimator for 1960–2025, independent single/joint adult households, wages,
+interest, dividends and signed capital gains; no inference of carryovers,
+wash sales, historical Roth or complex household tax features. Native run
+established three examples; new wrapper validation (3 anchors + 132 cases)
+is queued, not asserted. No pre-2021 whole-ledger historical law certification.
+Added separate LEAN .NET 10 upstream futures/option buying-power test job,
+pinned commit 58c3d0e53eae4e39b51afab36c58bba6a5fdd680. It is fixture
+testing only, not historical derivative tape verification. Testfolio MCP
+requires Max account OAuth (https://testfol.io/mcp/); no permission to purchase
+or bypass access. L-ETF repository connector returns 404; tested its public
+formula instead of claiming native execution. Original private NAV bytes
+remain inaccessible. No main merge, no historic source/threshold changes.

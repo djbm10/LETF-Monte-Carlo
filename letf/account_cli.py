@@ -150,7 +150,10 @@ def _report_safe(value, key=None):
 def compare_accounts(bundle, *, strategy='sma', lookback=50, start='2024-01-02', end='2025-12-31',
                      initial_capital=100000., state='MA', ordinary_income=100000.,
                      filing_status='single',cash_flows=(),roth_history_config=None,output=None,
-                     buy_hold_initial_only=False,qualified_holding_policy='verified_at_ex'):
+                     buy_hold_initial_only=False,qualified_holding_policy='verified_at_ex',
+                     ma_payroll_contributions_by_year=None):
+    if ma_payroll_contributions_by_year is not None and state != 'MA':
+        raise ValueError('MA payroll deductions require MA state tax')
     market, manifest, distributions, cpi = load_bundle(bundle)
     if start < manifest.get('account_coverage_start',start) or end > manifest.get('account_coverage_end',end):
         raise UnsupportedModelError('Replay dates exceed reviewed corporate-action/distribution coverage')
@@ -190,7 +193,9 @@ def compare_accounts(bundle, *, strategy='sma', lookback=50, start='2024-01-02',
             tax_inputs={'ordinary_income': ordinary_income, 'state': state,
                         'filing_status':filing_status,
                         'federal_only': state == 'FEDERAL_ONLY',
-                        'no_external_wash_replacements_after_end': True},
+                        'no_external_wash_replacements_after_end': True,
+                        **({'ma_payroll_contributions_by_year':ma_payroll_contributions_by_year}
+                           if ma_payroll_contributions_by_year is not None else {})},
             tax_payment_dates=payments, **kwargs)
     identical = json.dumps(_fills(gross['taxable']), default=_serialize, sort_keys=True) == json.dumps(
                            _fills(gross['roth']), default=_serialize, sort_keys=True)
@@ -211,6 +216,8 @@ def compare_accounts(bundle, *, strategy='sma', lookback=50, start='2024-01-02',
             'initial_roth_balance': 'Existing balance, not a new contribution; internal liquidation does not execute a personal distribution',
             'tax_timing': 'Annual settlement funded; sufficient external salary withholding assumed for safe harbor',
             'cpi': 'Monthly CPI-U NSA mapped to its observation month for ex-post metrics only'}}
+    if ma_payroll_contributions_by_year is not None:
+        summary['assumptions']['ma_payroll_contributions_by_year'] = ma_payroll_contributions_by_year
     for account, result in net.items():
         reconciled = result['reconciliation']
         summary['accounts'][account] = {
@@ -251,6 +258,8 @@ def main():
     compare.add_argument('--ordinary-income', default=100000., type=float)
     compare.add_argument('--filing-status',default='single',choices=['single','married','head_of_household','married_filing_separately'])
     compare.add_argument('--state', required=True, choices=['MA', 'TX', 'FL', 'NV', 'FEDERAL_ONLY'])
+    compare.add_argument('--ma-payroll-contributions', type=Path,
+                         help='JSON mapping year to actual eligible primary/spouse payroll contributions')
     compare.add_argument('--flows', type=Path)
     compare.add_argument('--roth-history',type=Path)
     compare.add_argument('--buy-hold-initial-only',action='store_true')
@@ -261,7 +270,9 @@ def main():
         start=args.start, end=args.end, initial_capital=args.initial_capital, state=args.state,
         ordinary_income=args.ordinary_income, filing_status=args.filing_status,cash_flows=flows,
         roth_history_config=json.loads(args.roth_history.read_text()) if args.roth_history else None,output=args.output,
-        buy_hold_initial_only=args.buy_hold_initial_only,qualified_holding_policy=args.qualified_holding_policy)
+        buy_hold_initial_only=args.buy_hold_initial_only,qualified_holding_policy=args.qualified_holding_policy,
+        ma_payroll_contributions_by_year={int(y):v for y,v in json.loads(args.ma_payroll_contributions.read_text()).items()}
+        if args.ma_payroll_contributions else None)
     print(json.dumps(result, default=_serialize, indent=2, allow_nan=False))
 
 

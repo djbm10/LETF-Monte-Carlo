@@ -1,0 +1,63 @@
+name: Public external finance diagnostics
+on:
+  pull_request:
+    paths:
+      - 'scripts/run_public_tool_validation.py'
+      - 'letf/public_integrations.py'
+      - 'letf/tax/external_benchmark.py'
+      - '.github/workflows/public-tool-validation.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  independent:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - tool: historical
+            packages: ''
+          - tool: taxcalc
+            packages: taxcalc==6.9.1
+          - tool: policyengine-us
+            packages: policyengine-us==2.191.1
+          - tool: options
+            packages: QuantLib==1.44 vollib==1.0.8
+          - tool: arch
+            packages: arch==9.0.0
+          - tool: vectorbt
+            packages: vectorbt==1.2.2
+          - tool: cvxportfolio
+            packages: cvxportfolio==1.5.1
+          - tool: sma200-bt
+            packages: sma200-bt==0.1.0
+          - tool: taxrebalance
+            packages: taxrebalance==0.2.0
+          - tool: edgartools
+            packages: edgartools==6.5.0
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install independent environment
+        env:
+          PACKAGES: ${{ matrix.packages }}
+        run: |
+          python -m pip install --disable-pip-version-check numpy pandas $PACKAGES
+          python -m pip check
+          python -m pip freeze
+      - name: Run public or fictional diagnostic
+        env:
+          TOOL: ${{ matrix.tool }}
+        run: |
+          if [ "$TOOL" = edgartools ]; then
+            python -c "import sys; sys.path.insert(0,'scripts'); from run_public_tool_validation import fetch_blob; from pathlib import Path; Path('/tmp/nport.xml').write_bytes(fetch_blob('dgunning/edgartools','6e86b0cfa47543883f0c2ccd909a145de917d3db'))"
+            python scripts/run_public_tool_validation.py "$TOOL" --nport-xml /tmp/nport.xml --series-id S000030880 --output /tmp/report.json
+          else
+            python scripts/run_public_tool_validation.py "$TOOL" --output /tmp/report.json
+          fi

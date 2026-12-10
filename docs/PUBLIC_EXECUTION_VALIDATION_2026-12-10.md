@@ -192,3 +192,7 @@ requires Max account OAuth (https://testfol.io/mcp/); no permission to purchase
 or bypass access. L-ETF repository connector returns 404; tested its public
 formula instead of claiming native execution. Original private NAV bytes
 remain inaccessible. No main merge, no historic source/threshold changes.
+
+## Fresh issuer diagnostic continuation
+
+Added scripts/validate_fresh_issuer_nav_2026.py at 73d75c88dde66e5322ed9607780f96ac8774cf0b and hosted job at fc65b81746e4126c9ce5009c74f4e18b821b72c1. It compares fixed-old parameters, 40bp scenario, and rate-sensitive published assumptions on 226 January–November 2026 NAV returns, using current ProShares NAV/cash and Nasdaq/FRED data. The November 2025 2:1 split precedes this interval; the issuer's November 3, 2026 split announcement does not list TQQQ. Cash sources are not final tax classification. Sources https://www.proshares.com/press-releases/proshares-announces-etf-share-splits5 and https://www.proshares.com/press-releases/proshares-announces-share-splits . No original private hashes replaced, no raw data artifact, no historical or prospective certification. Runtime receipts pending. Prior standalone three jobs and 413-test canonical regression succeeded; later code requires separate test receipt. The full original Yahoo reproduction run was in progress. No new default financing promotion or main merge.

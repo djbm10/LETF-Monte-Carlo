@@ -142,6 +142,46 @@ def synthetic_cases():
             for s in STATUS for v in inputs]
 
 
+
+def compare_many(cases, expected_version):
+    """Batch same-year independent tax cases to avoid 192 repeated model setups."""
+    import taxcalc
+    installed = version("taxcalc")
+    if installed != expected_version:
+        raise ValueError("Tax-Calculator version mismatch")
+    cases = list(cases)
+    rows = []
+    for year in sorted({c.year for c in cases}):
+        group = [c for c in cases if c.year == year]
+        records = taxcalc.Records(
+            data=pd.DataFrame([dict(c.records(), RECID=i+1) for i,c in enumerate(group)]),
+            start_year=year, gfactors=None, weights=None, exact_calculations=True)
+        policy = taxcalc.Policy()
+        policy.set_year(year)
+        calc = taxcalc.Calculator(policy=policy, records=records)
+        if calc.current_year != year:
+            raise ValueError("Unexpected tax year")
+        calc.calc_all()
+        for i, c in enumerate(group):
+            def value(name):
+                x = float(calc.array(name)[i])
+                if not isfinite(x):
+                    raise ValueError(f"Nonfinite Tax-Calculator output: {name}")
+                return x
+            local = local_result(c)
+            federal, niit = value("taxbc"), value("niit")
+            rows.append({
+                "case": asdict(c), "taxcalc_version": installed,
+                "status": "RESEARCH_ONLY_DIAGNOSTIC",
+                "local_regular_tax": local["federal_total"], "external_regular_tax": federal,
+                "regular_tax_difference_local_minus_external": local["federal_total"] - federal,
+                "local_niit": local["niit_tax"], "external_niit": niit,
+                "niit_difference_local_minus_external": local["niit_tax"] - niit,
+                "external_amt_not_in_local_scope": value("c09600"),
+                "external_income_tax_including_other_modeled_rules": value("iitax")})
+    return rows
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--taxcalc-version", required=True,
@@ -154,7 +194,7 @@ def main():
                         "Regular tax and NIIT compared separately from AMT/credits.",
                         "No state tax, Section 1256, wash sales, carryover roll-forward, "
                         "special-rate gains, Section 199A, or Roth validation."],
-        "cases": [compare(c, args.taxcalc_version) for c in synthetic_cases()],
+        "cases": compare_many(synthetic_cases(), args.taxcalc_version),
     }
     with args.output.open("x", encoding="utf-8") as out:
         json.dump(report, out, indent=2, allow_nan=False)

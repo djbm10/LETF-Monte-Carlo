@@ -17,8 +17,8 @@ from letf import public_integrations as p
 
 def run(name):
     if name == "taxcalc":
-        from letf.tax.external_benchmark import synthetic_cases, compare
-        rows = [compare(c, version("taxcalc")) for c in synthetic_cases()]
+        from letf.tax.external_benchmark import synthetic_cases, compare_many
+        rows = compare_many(synthetic_cases(), version("taxcalc"))
         return {"cases": len(rows), "max_regular_tax_abs_difference": max(
             abs(r["regular_tax_difference_local_minus_external"]) for r in rows),
             "max_niit_abs_difference": max(abs(r["niit_difference_local_minus_external"]) for r in rows),
@@ -85,7 +85,14 @@ def run(name):
             "households":{"household":{"members":["adult"],"state_name":{"2025":"MA"}}},
             "marital_units":{"marital":{"members":["adult"]}}
         }
-        return p.policyengine_tax(situation, year=2025, expected_version=version("policyengine-us"))
+        from letf.tax.marginal import calculate_comprehensive_tax_v6
+        report = p.policyengine_tax(situation, year=2025, expected_version=version("policyengine-us"))
+        local = calculate_comprehensive_tax_v6(0.,0.,0.,ordinary_income=100000.,
+            state_code="MA",tax_year=2025,state_inputs={"payroll_contributions_primary":7650.})
+        report["canonical_federal_tax"] = local["federal_total"]
+        report["canonical_state_tax"] = local["state_tax"]
+        report["state_tax_difference"] = local["state_tax"]-sum(report["state_income_tax"])
+        return report
     if name == "edgartools":
         from validate_public_fund_challengers import get_blob
         raw = get_blob("dgunning/edgartools","0af23cbf45e3aa86e08c2c2a5e9a7178e4f226a2")

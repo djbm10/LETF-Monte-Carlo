@@ -1,0 +1,65 @@
+name: Independent standalone engine validation
+on:
+  push:
+    branches: [research/public-execution-validation-2026-12-10]
+    paths:
+      - '.github/workflows/standalone-engine-validation.yml'
+      - 'scripts/validate_public_upro.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  upro:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy==2.5.5 pandas==3.1.2
+      - run: PYTHONPATH=. python scripts/validate_public_upro.py --output upro-result.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: public-upro-aggregate
+          path: upro-result.json
+          retention-days: 7
+  taxsim:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # Execute the pinned public standalone TAXSIM binary in an isolated job;
+      # do not check out this repository or pass any private input.
+      - name: Verify and execute TAXSIM
+        run: |
+          curl --fail --silent --show-error --location --max-time 45 'https://raw.githubusercontent.com/PolicyEngine/policyengine-taxsim/7645605dff64b83374c444d73dd67b5289abae75/resources/taxsimtest/taxsimtest-linux.exe' -o taxsim
+          echo '7e9b52f0f43d4f53ee706bfa3c293551591582503b3dec5e002ca85d5380b44d  taxsim' | sha256sum -c -
+          chmod 700 taxsim
+          printf 'taxsimid year state mstat page sage depx pwages idtl\n1 2025 0 1 40 0 0 100000 2\n2 2023 0 1 40 0 0 100000 2\n3 1970 0 2 40 40 0 100000 2\n' > fictional-input.txt
+          timeout 60 ./taxsim < fictional-input.txt > result.txt
+          cat result.txt
+          test -s result.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: taxsim-fictional-output
+          path: result.txt
+          retention-days: 7
+  margin-stresser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # Separate upstream checkout; GPL code is not copied into LETF.
+      - uses: actions/checkout@v4
+        with:
+          repository: Acelogic/Testfol-MarginStresser
+          ref: 65a3abfefb6f696ed3c5638fd1d108f473dd231b
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements.txt
+      - name: Run upstream synthetic financing and tax-lot regression tests
+        run: |
+          python -m pytest -q tests/test_shadow_backtest.py -k 'flat_backtest or growth_backtest or leveraged_returns_use_fed_funds or leveraged_returns_apply_default_implementation_spread or monthly_rebalance_keeps_running_lot_basis_consistent'

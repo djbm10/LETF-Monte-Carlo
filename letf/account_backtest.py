@@ -284,7 +284,9 @@ def run_account_backtest(market, securities, profile, *, initial_capital,
         return book.annual_tax(account_id, year, income, federal_only=tax_inputs.get('federal_only', False),
             state_code=tax_inputs.get('state'), filing_status=tax_inputs.get('filing_status', 'single'),
             st_cf=st_cf, lt_cf=lt_cf, state_st_cf=state_st_cf, state_lt_cf=state_lt_cf,
-            as_of=as_of, freeze_tax_year=freeze_tax_year)
+            as_of=as_of, freeze_tax_year=freeze_tax_year,
+            ma_payroll_contributions=tax_inputs.get('ma_payroll_contributions_by_year', {}).get(year,
+                tax_inputs.get('ma_payroll_contributions')))
 
     def sell_for_cash(when, required, opens, reason):
         # Reserve exists before sizing; proceeds cannot be reinvested before

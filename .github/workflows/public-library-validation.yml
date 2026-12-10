@@ -1,0 +1,65 @@
+name: External library execution (research only)
+on:
+  push:
+    branches: [research/public-execution-validation-2026-12-10]
+    paths:
+      - '.github/workflows/public-library-validation.yml'
+      - 'scripts/execute_public_integrations.py'
+      - 'scripts/validate_public_fund_challengers.py'
+      - 'letf/public_integrations.py'
+      - 'letf/tax/external_benchmark.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  external:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: taxcalc
+            packages: 'taxcalc==6.9.1'
+            python: '3.13'
+          - target: policyengine-us
+            packages: 'policyengine-us==2.191.1'
+          - target: taxrebalance
+            packages: 'taxrebalance==0.2.0'
+          - target: pricing
+            packages: 'QuantLib==1.44 vollib==1.0.11'
+          - target: arch
+            packages: 'arch==9.0.0'
+          - target: sma200-bt
+            packages: 'sma200-bt==0.1.0'
+          - target: vectorbt
+            packages: 'vectorbt==1.2.2'
+          - target: cvxportfolio
+            packages: 'cvxportfolio==1.5.1'
+          - target: edgartools
+            packages: 'edgartools==6.6.0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python || '3.12' }}
+      - name: Install independent dependency environment
+        env:
+          PACKAGES: ${{ matrix.packages }}
+        run: |
+          python -m pip install --disable-pip-version-check numpy pandas scipy $PACKAGES
+      - name: Record resolved versions
+        run: python -m pip freeze
+      - name: Execute real public tool benchmark
+        env:
+          TARGET: ${{ matrix.target }}
+          PYTHONPATH: .
+        run: python scripts/execute_public_integrations.py "$TARGET" --output "result.json"
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: external-${{ matrix.target }}
+          path: result.json
+          retention-days: 7

@@ -1,0 +1,91 @@
+name: Historical tax and derivative mechanics validation
+on:
+  push:
+    branches: [research/public-execution-validation-2026-12-10]
+    paths:
+      - '.github/workflows/extended-research-validation.yml'
+      - 'letf/tax/historical_taxsim.py'
+      - 'letf/rate_sensitive_financing.py'
+      - 'scripts/validate_historical_taxsim.py'
+      - 'scripts/validate_public_full_life.py'
+      - 'scripts/validate_financing_regimes.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  historical-tax:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify pinned historical tax executable
+        run: |
+          curl --fail --silent --show-error --location --max-time 45 'https://raw.githubusercontent.com/PolicyEngine/policyengine-taxsim/7645605dff64b83374c444d73dd67b5289abae75/resources/taxsimtest/taxsimtest-linux.exe' -o "${RUNNER_TEMP}/taxsim"
+          echo "7e9b52f0f43d4f53ee706bfa3c293551591582503b3dec5e002ca85d5380b44d  ${RUNNER_TEMP}/taxsim" | sha256sum -c -
+          chmod 700 "${RUNNER_TEMP}/taxsim"
+      - run: PYTHONPATH=. python scripts/validate_historical_taxsim.py --binary "${RUNNER_TEMP}/taxsim" --output taxsim-results.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: historical-taxsim-fictional-results
+          path: taxsim-results.json
+          retention-days: 7
+  public-full-life:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy==2.5.5 pandas==3.1.2
+      - run: PYTHONPATH=. python scripts/validate_public_full_life.py --output full-life-results.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: full-life-aggregate-only
+          path: full-life-results.json
+          retention-days: 7
+  lean-mechanics:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: QuantConnect/Lean
+          ref: 58c3d0e53eae4e39b51afab36c58bba6a5fdd680
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Run upstream futures and option margin regression tests
+        run: |
+          dotnet test Tests/QuantConnect.Tests.csproj --configuration Release --filter 'FullyQualifiedName~FutureMarginBuyingPowerModelTests|FullyQualifiedName~FutureOptionMarginBuyingPowerModelTests|FullyQualifiedName~OptionMarginBuyingPowerModelTests' --logger 'trx;LogFileName=margin-tests.trx'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lean-margin-test-receipt
+          path: '**/margin-tests.trx'
+          retention-days: 7
+  financing-regimes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy==2.5.5 pandas==3.1.2
+      - run: PYTHONPATH=. python scripts/validate_financing_regimes.py --output regimes.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: financing-regimes-aggregate-only
+          path: regimes.json
+          retention-days: 7

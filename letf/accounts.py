@@ -440,7 +440,8 @@ class PortfolioLedger:
 
     def annual_tax(self, account_id, year, ordinary_income, *, state_code=None,
                    federal_only=False, filing_status='single', st_cf=0., lt_cf=0.,
-                   as_of=None, freeze_tax_year=None, state_st_cf=0., state_lt_cf=0.):
+                   as_of=None, freeze_tax_year=None, state_st_cf=0., state_lt_cf=0.,
+                   ma_payroll_contributions=None):
         account = self.accounts[account_id]
         if account.profile.account_type == 'roth':
             return {'tax': 0., 'st_cf': 0., 'lt_cf': 0., 'scope': 'Roth internal trades only'}
@@ -468,14 +469,23 @@ class PortfolioLedger:
                                           inc.get('qualified_dividend', 0.) + inc.get('section199a_dividend',0.) - standard))
         kwargs = dict(ordinary_income=ordinary_income, include_state=not federal_only,
                       state_code=state_code, filing_status=filing_status, tax_year=table_year)
-        baseline = calculate_comprehensive_tax_v6(0., 0., 0., **kwargs)
+        payroll = {}
+        if ma_payroll_contributions is not None:
+            if state_code != 'MA' or federal_only:
+                raise ValueError('MA payroll contributions require MA state tax')
+            if not isinstance(ma_payroll_contributions, dict) or set(ma_payroll_contributions) - {
+                    'payroll_contributions_primary', 'payroll_contributions_spouse'}:
+                raise ValueError('Invalid MA payroll contribution inputs')
+            payroll = ma_payroll_contributions
+        baseline = calculate_comprehensive_tax_v6(0., 0., 0.,
+            state_inputs=payroll or None, **kwargs)
         total = calculate_comprehensive_tax_v6(
             result.taxable_st, result.taxable_lt, result.capital_loss_deduction,
             qualified_dividends=inc.get('qualified_dividend', 0.),
             ordinary_dividends=inc.get('ordinary_dividend', 0.),
             interest_income=inc.get('interest', 0.),
             section199a_dividends=inc.get('section199a_dividend',0.),
-            state_inputs=dict(activity, st_cf=state_st_cf, lt_cf=state_lt_cf) if state_code == 'MA' else None, **kwargs)
+            state_inputs=dict(activity, st_cf=state_st_cf, lt_cf=state_lt_cf, **payroll) if state_code == 'MA' else None, **kwargs)
         # Loss deductions may reduce household taxes: preserve the negative
         # incremental liability; cash refunds require a separate payment event.
         return {'tax': total['total_tax'] - baseline['total_tax'],

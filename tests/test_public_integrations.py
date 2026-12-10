@@ -88,3 +88,38 @@ def test_exchange_dates_must_match(tmp_path):
     path.write_text(json.dumps(m))
     with pytest.raises(ValueError, match="ordered keys"):
         compare_exports(path)
+
+
+def test_cvx_api_initial_value(monkeypatch):
+    idx = pd.date_range("2020-01-01", periods=3, tz="UTC")
+    frame = pd.DataFrame({"QQQ":[.01,.02,0.],"USDOLLAR":[0.]*3}, index=idx)
+    weights = pd.Series({"QQQ":.6,"USDOLLAR":.4})
+    class Simulator:
+        def __init__(self, **kwargs):
+            assert kwargs["cash_key"] == "USDOLLAR"
+        def backtest(self, policy, start_time, end_time, initial_value):
+            assert initial_value == 1000.
+            return SimpleNamespace(v=pd.Series([1000.,1006.,1018.072],index=idx))
+    monkeypatch.setattr(p, "dependency", lambda *args: SimpleNamespace(
+        MarketSimulator=Simulator, FixedWeights=lambda w:w))
+    path = p.cvx_fixed_weights(frame, weights, initial_cash=1000., expected_version="fixture")
+    assert path.iloc[-1] == pytest.approx(1018.072)
+
+
+def test_taxrebalance_covariance_uses_portfolio_ticker_order(monkeypatch):
+    portfolio = SimpleNamespace(prices={"BBB":100.,"AAA":100.})
+    def rebalance(portfolio, **kwargs):
+        np.testing.assert_allclose(kwargs["covariance"], [[.09,.01],[.01,.04]])
+        return "proposal"
+    monkeypatch.setattr(p, "dependency", lambda *args: SimpleNamespace(
+        Portfolio=SimpleNamespace(from_tax_lots=lambda *a, **k:portfolio),
+        UnitedStatesLots=lambda:None, RebalanceConfig=lambda **kw:kw,
+        rebalance=rebalance))
+    cov = {"AAA":{"AAA":.04,"BBB":.01},"BBB":{"AAA":.01,"BBB":.09}}
+    assert p.taxrebalance_proposal("unused.csv",portfolio.prices,{"BBB":.5,"AAA":.5},
+        cov,cash=0.,max_tracking_error=.1,max_turnover_fraction=.5,
+        trading_cost_bps=5.,expected_version="fixture") == "proposal"
+    with pytest.raises(ValueError, match="Covariance labels"):
+        p.taxrebalance_proposal("unused.csv",portfolio.prices,{"BBB":.5,"AAA":.5},
+            {"AAA":{"AAA":.04}},cash=0.,max_tracking_error=.1,max_turnover_fraction=.5,
+            trading_cost_bps=5.,expected_version="fixture")

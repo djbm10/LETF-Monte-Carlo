@@ -55,3 +55,16 @@ def test_unsupported_input_fails_closed(kwargs):
     fields.update(kwargs)
     with pytest.raises(ValueError):
         TaxCase(**fields)
+
+
+def test_2023_mfs_top_bracket_irs_regression():
+    # IRS Rev. Proc. 2022-38: $346,875 top-rate threshold for MFS.
+    # Tax-Calculator 6.8.5 incorrectly used the single threshold ($578,125).
+    # 6.9.1 policy data corrected this; do not regress the canonical tax table.
+    ordinary, _, _, _ = federal_parameters(2023, "married_filing_separately")
+    assert ordinary[-2][0] == 346875
+    case = TaxCase(2023, "married_filing_separately", 600000, 20000,
+                   150000, 1000, 10000, 2000)
+    result = local_result(case)
+    assert result["federal_total"] == pytest.approx(222342.50)
+    assert result["niit_tax"] == pytest.approx(6954.00)

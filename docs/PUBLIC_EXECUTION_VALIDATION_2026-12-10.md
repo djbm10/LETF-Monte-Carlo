@@ -196,3 +196,20 @@ remain inaccessible. No main merge, no historic source/threshold changes.
 ## Fresh issuer diagnostic continuation
 
 Added scripts/validate_fresh_issuer_nav_2026.py at 73d75c88dde66e5322ed9607780f96ac8774cf0b and hosted job at fc65b81746e4126c9ce5009c74f4e18b821b72c1. It compares fixed-old parameters, 40bp scenario, and rate-sensitive published assumptions on 226 January–November 2026 NAV returns, using current ProShares NAV/cash and Nasdaq/FRED data. The November 2025 2:1 split precedes this interval; the issuer's November 3, 2026 split announcement does not list TQQQ. Cash sources are not final tax classification. Sources https://www.proshares.com/press-releases/proshares-announces-etf-share-splits5 and https://www.proshares.com/press-releases/proshares-announces-share-splits . No original private hashes replaced, no raw data artifact, no historical or prospective certification. Runtime receipts pending. Prior standalone three jobs and 413-test canonical regression succeeded; later code requires separate test receipt. The full original Yahoo reproduction run was in progress. No new default financing promotion or main merge.
+
+## Original methodology reproduced; chronological robustness check
+
+Run 48582385666 job 149279377342 completed successfully: current Yahoo adjusted prices and ^IRX through 2026-07-24, original first simulated-close CAGR convention. TQQQ 0.346288pp vs published 0.35, UPRO 0.566455 vs 0.57, QLD 0.297957 vs 0.30, SSO 0.297242 vs 0.30. All reproduce rounded published errors, not original raw hashes. Full-anchor fixed /252 biases 0.363607,0.544890,0.284477,0.306289 respectively; full-anchor calendar biases 0.268248,0.456685,0.238166,0.262972. SPXL original calculation not in upstream script. TaxCalc6.9.1 run 48578242577 job 149264489195: 192 cases, zero maximum absolute regular tax and NIIT differences; all nine jobs successful. Historical native adapter separate, extended 135-case execution not verified at this check.
+
+Executed independent JS chronological study on current-vintage public price blobs TQQQ 1e2c8fe5d83ae6b15a434abc1c6b45c71cbc60e5, QQQ 24ce5c1eb9ddc049ce974c17080913577d6f02a2, QLD d3992da6fec72bffb99259d60496fec25ab66ef8, SPY 6fa4567e17d0444b00dbd3aa77c3d15b8b6c5f18, SSO 758ef6a93520613b66bef8df2c4a2dbacabfc8f2, DFF 5be680aa22e71bce5955802a8f43a8b69034a133. Rates lagged two trading sessions, 252/n annualization. Segments fixed before analysis; published coefficients remain full-history fitted. Earlier-only OLS residual model clips slope [0,2], intercept >=0, 504-observation minimum; not actual issuer financing or a truly prospective holdout. No current/future returns used in each expanding training window.
+
+| TQQQ window | Returns | Fixed calendar bias pp | Published dynamic bias pp | Fixed trading /360 bias pp | Dynamic same calendar accrual bias pp | Prior-only fitted bias pp |
+|---|---:|---:|---:|---:|---:|---:|
+|2010–14|1229|-.847|+.204|-.326|-.079|NA|
+|2015–19|1258|-.404|-.167|+.936|-1.991|+.752|
+|2020–21|505|+1.546|+2.765|+2.340|+2.144|+1.971|
+|2022–23|501|+.931|+.159|+2.846|-2.854|-.515|
+|2024–25|502|+.796|-1.560|+5.685|-9.325|-1.252|
+|2026 through Jul24|140|+1.328|-.227|+5.129|-6.229|+.014|
+
+QLD fixed/dynamic biases in same six windows (-.368,.086),(-.256,-.049),(.417,.956),(.342,.121),(.192,-.428),(.312,-.043). SSO (-.261,.076),(.013,.098),(.652,.993),(.270,-.078),(.205,-.612),(.687,.187). Same-basis calendar dynamic materially worse at high rates, e.g. TQQQ 2024–25 -9.325pp. Both timing convention and spread contribute; don't attribute improvement to spread alone. Prior-only TQQQ wins two of five against fixed calendar on absolute CAGR bias. Published dynamic wins four of six TQQQ, four of six QLD, three of six SSO; unacceptable regime inconsistency. No replacement of default. Reproduction script scripts/validate_financing_regimes.py at 96b323031487f38868c71cfb27df135c0bf7054f and extended workflow at e103a4e71adbfb37b8dfe83238b9100addf9eaec. Separate native/issuer receipts remain pending or unavailable at check. No private data export or main merge.

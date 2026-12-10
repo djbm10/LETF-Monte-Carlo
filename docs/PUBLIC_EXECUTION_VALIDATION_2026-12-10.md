@@ -18,3 +18,42 @@ TQQQ old fee/spread sensitivity CAGR 33.515193%, bias +2.250169pp, daily RMSE .0
 Canonical calendar accrual has lower CAGR bias on all four here but slightly worse daily RMSE. Changing fee and spread improves terminal bias on inspected data, not evidence of correct dated economics. UPRO not tested (no file in this source). This is not independent issuer-NAV provenance nor untouched holdout, and does not reproduce or invalidate the original +2.427082pp issuer-NAV diagnostic. No default promotion, gate changes or investment certification. Private source snapshots unavailable to this runtime.
 
 Hosted exploratory workflow installs each library in isolated Python 3.12 jobs, records resolved dependencies, executes bounded cases, and retains aggregate output. Several top-level versions fixed, remaining versions discovery-only (logged). Does not upload private/raw vendor data. No proof of package installation or execution until completed receipts. Five export-only tools need independent executions and normalized inputs; no credentials, paid data, tax filings, trades, or GPL copying.
+
+
+## Hosted execution receipts and concrete fixes
+
+Run https://github.com/djbm10/LETF-Monte-Carlo/actions/runs/48576824746
+at workflow commit 318d04bd03fe9178f97a8f54094d301ee733f4ba.
+- QuantLib 1.44 + vollib 1.0.11: 36 European BSM cases, max absolute difference 2.1316282072803006e-14.
+- SMA200-BT 0.1.0: actual package matches /252 formula on all four historical funds; Python canonical arithmetic reproduces the independent JS table.
+- ARCH 9.0.0: packaged S&P 500 daily sample ending 2018-12-31 stationary block 9.08523876, circular 10.40000221.
+- EdgarTools 6.6.0: upstream public K2 N-PORT sample series S000042023, 1285 swap rows; not TQQQ contracts.
+- PolicyEngine US 2.191.1: fictional 2025 single age-40 MA worker earning $100,000, federal $13,449, state $4,680.
+- VectorBT 1.2.2: eight fictional next-open sessions, path difference exactly zero, terminal $1,082.551020408.
+- Cvxportfolio 1.5.1 and TaxRebalance 0.2.0 initially failed due to incorrect API argument and covariance type. Fixed in commit 57daf7606c86fa360c0f10ea3caeb9e14436d7f5; follow-up run https://github.com/djbm10/LETF-Monte-Carlo/actions/runs/48577092920 confirmed both pass. CVX terminal $1,030.178912224, independent error 2.2737367544323206e-13. TaxRebalance returned feasible fictional solution with 5.262287% tracking error and no constraint violations. No trade executed.
+- Tax-Calculator installed; 192-case computation in progress at last check. No result asserted.
+- LEAN, NBER TAXSIM, Testfolio, Testfol Margin Stresser and L-ETF remain export-only. No independent execution or installation asserted.
+
+## Adopted core MA tax improvement
+
+The previous canonical MA model omitted the eligible employee payroll deduction (the illustrative wage case returned $4,780). The official rule permits $2,000 per person, separately for joint filers:
+https://www.mass.gov/info-details/social-security-fica-and-medicare-deduction .
+Added optional actual eligible contributions to canonical massachusetts_tax,
+PortfolioLedger.annual_tax (same inputs for baseline and total) and
+run_account_backtest, as well as the single-fund compare CLI. This reproduces
+the independent $4,680 wage-case result in the specified scope, without inferring
+payroll amounts from total wages or retroactively changing frozen reports.
+New tests include the federal/MA PolicyEngine example, cap by person, invalid
+inputs, existing no-input behavior, and incremental liability. Updated CI is
+pending until verified. This is a bounded statutory deduction, not full MA
+household tax coverage; no-tax status, low-income credit and excess exemption
+remain outside existing model scope.
+
+Example optional JSON file (fictional eligible contributions):
+    {"2025":{"payroll_contributions_primary":7650.0}}
+
+Use account CLI compare with --state MA --ma-payroll-contributions FILE
+or pass an int-year-keyed ma_payroll_contributions_by_year mapping inside
+the account replay tax_inputs. Omission retains prior zero-deduction
+assumption; no changes to archived reports, existing strategies, forecasts,
+or original reconstruction gates. Taxpayer-specific amounts must be verified.

@@ -7,6 +7,7 @@ on:
       - 'scripts/execute_public_integrations.py'
       - 'scripts/validate_public_fund_challengers.py'
       - 'letf/public_integrations.py'
+      - 'letf/tax/external_benchmark.py'
   workflow_dispatch:
 permissions:
   contents: read
@@ -19,7 +20,8 @@ jobs:
       matrix:
         include:
           - target: taxcalc
-            packages: 'taxcalc'
+            packages: 'taxcalc==6.9.1'
+            python: '3.13'
           - target: policyengine-us
             packages: 'policyengine-us==2.191.1'
           - target: taxrebalance
@@ -31,18 +33,18 @@ jobs:
           - target: sma200-bt
             packages: 'sma200-bt==0.1.0'
           - target: vectorbt
-            packages: 'vectorbt'
+            packages: 'vectorbt==1.2.2'
           - target: cvxportfolio
-            packages: 'cvxportfolio'
+            packages: 'cvxportfolio==1.5.1'
           - target: edgartools
-            packages: 'edgartools'
+            packages: 'edgartools==6.6.0'
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.12'
+          python-version: ${{ matrix.python || '3.12' }}
       - name: Install independent dependency environment
         env:
           PACKAGES: ${{ matrix.packages }}
